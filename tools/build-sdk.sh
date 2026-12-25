@@ -34,5 +34,5 @@ Architecture: all
 Section: net
 Description: Private link snapshots and explicit bound network diagnostics
 EOF
-"$SDK_DIR/scripts/ipkg-build" -c -o 0 -g 0 "$PKG_DIR" "$ROOT/dist"
+"$SDK_DIR/scripts/ipkg-build" -m "$PKG_DIR" "$ROOT/dist"
 python3 "$ROOT/tools/verify-ipk.py" "$ROOT"/dist/link-diagnostics_*.ipk

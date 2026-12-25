@@ -22,7 +22,7 @@ jobs:
           python -m py_compile src/link_diagnostics.py tools/verify-ipk.py
           python -m unittest discover -s tests -v
       - name: Build and verify OpenWrt IPK
-        run: tools/build-sdk.sh
+        run: sh tools/build-sdk.sh
       - uses: actions/upload-artifact@v4
         with:
           name: openwrt-24.10.8-x86-64-ipk

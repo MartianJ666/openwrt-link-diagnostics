@@ -1,36 +1,27 @@
 #!/usr/bin/env python3
 """Validate the package archive's file set and control metadata."""
 import hashlib
+import io
 import pathlib
 import re
 import sys
 import tarfile
 
 
-def read_ar(path):
-    raw = pathlib.Path(path).read_bytes()
-    if not raw.startswith(b'!<arch>\n'):
-        raise ValueError('not an ar archive')
-    pos, members = 8, {}
-    while pos < len(raw):
-        header = raw[pos:pos + 60]
-        if len(header) != 60 or header[58:60] != b'`\n':
-            raise ValueError('invalid ar member header')
-        name = header[:16].decode('ascii').strip().rstrip('/')
-        size = int(header[48:58].decode('ascii').strip())
-        start = pos + 60
-        members[name] = raw[start:start + size]
-        pos = start + size + (size & 1)
-    return members
-
-
 def main(path):
-    members = read_ar(path)
+    with tarfile.open(path, mode='r:gz') as outer:
+        members = {}
+        for item in outer.getmembers():
+            name = item.name.lstrip('./')
+            if item.isfile() and name not in members:
+                stream = outer.extractfile(item)
+                if stream is not None:
+                    members[name] = stream.read()
     if not {'debian-binary', 'control.tar.gz', 'data.tar.gz'} <= set(members):
-        raise ValueError('missing required IPK members')
+        raise ValueError('missing required OpenWrt IPK members')
     if members['debian-binary'] != b'2.0\n':
         raise ValueError('unsupported IPK version')
-    with tarfile.open(fileobj=__import__('io').BytesIO(members['control.tar.gz']), mode='r:gz') as archive:
+    with tarfile.open(fileobj=io.BytesIO(members['control.tar.gz']), mode='r:gz') as archive:
         control = archive.extractfile('./control') or archive.extractfile('control')
         if control is None:
             raise ValueError('control file missing')
@@ -41,7 +32,7 @@ def main(path):
     for dependency in ('python3-light', 'curl', 'ip-full', 'iw-full'):
         if dependency not in depends:
             raise ValueError('missing dependency: ' + dependency)
-    with tarfile.open(fileobj=__import__('io').BytesIO(members['data.tar.gz']), mode='r:gz') as archive:
+    with tarfile.open(fileobj=io.BytesIO(members['data.tar.gz']), mode='r:gz') as archive:
         files = {m.name.lstrip('./'): m for m in archive.getmembers() if m.isfile()}
         expected = {'usr/bin/link-diagnostics', 'usr/share/licenses/link-diagnostics/LICENSE'}
         if set(files) != expected:

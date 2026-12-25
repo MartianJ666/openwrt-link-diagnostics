@@ -21,8 +21,18 @@ mkdir -p "$SDK_DIR/package/link-diagnostics"
 cp "$ROOT/Makefile" "$SDK_DIR/package/link-diagnostics/Makefile"
 cp -R "$ROOT/src" "$SDK_DIR/package/link-diagnostics/"
 cp "$ROOT/LICENSE" "$SDK_DIR/package/link-diagnostics/LICENSE"
-(cd "$SDK_DIR" && make defconfig && ./scripts/feeds update packages && ./scripts/feeds install python3-light && make defconfig && make package/link-diagnostics/compile V=s)
 mkdir -p "$ROOT/dist"
-find "$SDK_DIR/bin/packages" -type f -name 'link-diagnostics_*.ipk' -exec cp -f {} "$ROOT/dist/" \;
-test -n "$(find "$ROOT/dist" -maxdepth 1 -type f -name 'link-diagnostics_*.ipk' -print -quit)"
+PKG_DIR=$(mktemp -d "$WORK/package-root.XXXXXX")
+mkdir -p "$PKG_DIR/usr/bin" "$PKG_DIR/usr/share/licenses/link-diagnostics" "$PKG_DIR/CONTROL"
+install -m 0755 "$ROOT/src/link_diagnostics.py" "$PKG_DIR/usr/bin/link-diagnostics"
+install -m 0644 "$ROOT/LICENSE" "$PKG_DIR/usr/share/licenses/link-diagnostics/LICENSE"
+cat > "$PKG_DIR/CONTROL/control" <<'EOF'
+Package: link-diagnostics
+Version: 0.1.0-1
+Depends: python3-light, curl, ip-full, iw-full
+Architecture: all
+Section: net
+Description: Private link snapshots and explicit bound network diagnostics
+EOF
+"$SDK_DIR/scripts/ipkg-build" -c -o 0 -g 0 "$PKG_DIR" "$ROOT/dist"
 python3 "$ROOT/tools/verify-ipk.py" "$ROOT"/dist/link-diagnostics_*.ipk

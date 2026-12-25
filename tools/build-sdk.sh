@@ -21,7 +21,7 @@ mkdir -p "$SDK_DIR/package/link-diagnostics"
 cp "$ROOT/Makefile" "$SDK_DIR/package/link-diagnostics/Makefile"
 cp -R "$ROOT/src" "$SDK_DIR/package/link-diagnostics/"
 cp "$ROOT/LICENSE" "$SDK_DIR/package/link-diagnostics/LICENSE"
-make -C "$SDK_DIR" package/link-diagnostics/compile V=s
+(cd "$SDK_DIR" && ./scripts/feeds update -a && ./scripts/feeds install -a && make defconfig && make package/link-diagnostics/compile V=s)
 mkdir -p "$ROOT/dist"
 find "$SDK_DIR/bin/packages" -type f -name 'link-diagnostics_*.ipk' -exec cp -f {} "$ROOT/dist/" \;
 test -n "$(find "$ROOT/dist" -maxdepth 1 -type f -name 'link-diagnostics_*.ipk' -print -quit)"
